@@ -26,8 +26,8 @@ export default function AppTabs() {
       </NativeTabs.Trigger>
 
       {/* DATA MAHASISWA */}
-      <NativeTabs.Trigger name="datamahasiswa">
-        <NativeTabs.Trigger.Label>Data Mahasiswa</NativeTabs.Trigger.Label>
+      <NativeTabs.Trigger name="lokasi">
+        <NativeTabs.Trigger.Label>Data Lokasi</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon
           src={require('@/assets/images/users-solid.png')}
           renderingMode="template"
@@ -35,10 +35,10 @@ export default function AppTabs() {
       </NativeTabs.Trigger>
 
       {/* TAMBAH DATA */}
-      <NativeTabs.Trigger name="tambahdata">
-        <NativeTabs.Trigger.Label>Tambah Data</NativeTabs.Trigger.Label>
+      <NativeTabs.Trigger name="forminputlocation">
+        <NativeTabs.Trigger.Label>Input Location</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon
-          src={require('@/assets/images/plus-solid.png')}
+          src={require('@/assets/images/location-dot-solid.png')}
           renderingMode="template"
         />
       </NativeTabs.Trigger>
