@@ -1,9 +1,20 @@
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { initializeApp } from 'firebase/app';
-import { getDatabase, onValue, ref } from 'firebase/database';
+import FontAwesome6 from '@react-native-vector-icons/fontawesome6';
+import { useRouter } from 'expo-router';
+import { onValue, ref, remove } from 'firebase/database';
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, RefreshControl, SectionList, StyleSheet, View } from 'react-native';
+import { db } from '../firebaseConfig';
+
+import {
+    ActivityIndicator,
+    Alert,
+    RefreshControl,
+    SectionList,
+    StyleSheet,
+    TouchableOpacity,
+    View
+} from 'react-native';
 
 interface LocationItem {
     id: string;
@@ -18,74 +29,98 @@ interface LocationSection {
     data: LocationItem[];
 }
 
-// Your web app's Firebase configuration
-const firebaseConfig = {
-    apiKey: "AIzaSyDLlNCEqwUXCIwpr1SPG39h4-nrfR6SS7w",
-    authDomain: "pgpbl2026-9f522.firebaseapp.com",
-    databaseURL: "https://pgpbl2026-9f522-default-rtdb.firebaseio.com",
-    projectId: "pgpbl2026-9f522",
-    storageBucket: "pgpbl2026-9f522.firebasestorage.app",
-    messagingSenderId: "365345347716",
-    appId: "1:365345347716:web:5de9f4d4402975c81e8ad1"
-};
-
-
-// Initialize Firebase
-const app = initializeApp(firebaseConfig);
-const db = getDatabase(app);
-
-
 export default function LokasiScreen() {
     const [sections, setSections] = useState<LocationSection[]>([]);
     const [loading, setLoading] = useState(true);
     const [refreshing, setRefreshing] = useState(false);
+    // get route from useRouter
+const router = useRouter();
 
 
     useEffect(() => {
         const pointsRef = ref(db, 'points/');
 
+        const unsubscribe = onValue(
+            pointsRef,
+            (snapshot) => {
+                const data = snapshot.val();
 
-        // Listen for data changes
-        const unsubscribe = onValue(pointsRef, (snapshot) => {
-            const data = snapshot.val();
-            if (data) {
-                // Transform the Firebase object into an array
-                const pointsArray = Object.keys(data).map(key => ({
-                    id: key,
-                    ...data[key]
-                }));
+                if (data) {
+                    const pointsArray: LocationItem[] = Object.keys(data).map(
+                        (key) => ({
+                            id: key,
+                            ...data[key]
+                        })
+                    );
 
+                    setSections([
+                        {
+                            title: 'Lokasi Tersimpan',
+                            data: pointsArray
+                        }
+                    ]);
+                } else {
+                    setSections([]);
+                }
 
-                // Format for SectionList
-                const formattedData = [{
-                    title: 'Lokasi Tersimpan',
-                    data: pointsArray
-                }];
-                setSections(formattedData);
-            } else {
-                setSections([]);
+                setLoading(false);
+            },
+            (error) => {
+                console.error('Gagal mengambil data lokasi:', error);
+                setLoading(false);
             }
-            setLoading(false);
-        }, (error) => {
-            console.error(error);
-            setLoading(false);
-        });
+        );
 
-
-        // Cleanup listener on component unmount
         return () => unsubscribe();
     }, []);
 
-
     const onRefresh = useCallback(() => {
         setRefreshing(true);
-        // Since Firebase provides real-time data, we can simulate a refresh
-        // for UX purposes. A real data refetch isn't strictly necessary unless
-        // you want to force a re-read from the server.
+
         setTimeout(() => {
             setRefreshing(false);
         }, 1000);
     }, []);
+
+    const handleDelete = (id: string) => {
+        Alert.alert(
+            'Hapus Lokasi',
+            'Apakah Anda yakin ingin menghapus lokasi ini?',
+            [
+                {
+                    text: 'Batal',
+                    style: 'cancel'
+                },
+                {
+                    text: 'Hapus',
+                    onPress: async () => {
+                        try {
+                            const pointRef = ref(db, `points/${id}`);
+                            await remove(pointRef);
+                        } catch (error) {
+                            console.error('Gagal menghapus lokasi:', error);
+                            Alert.alert('Error', 'Data lokasi gagal dihapus.');
+                        }
+                    },
+                    style: 'destructive'
+                }
+            ]
+        );
+    };
+
+    // Navigate to form edit screen
+const handleEdit = (item) => {
+  router.push({
+    pathname: "/formeditlocation",
+    params: {
+      id: item.id,
+      name: item.name,
+	   Description: item.description,
+      coordinates: item.coordinates,
+      accuration: item.accuration || ''
+    }
+  });
+};
 
 
     if (loading) {
@@ -96,7 +131,6 @@ export default function LokasiScreen() {
         );
     }
 
-
     return (
         <View style={styles.container}>
             {sections.length > 0 ? (
@@ -104,28 +138,59 @@ export default function LokasiScreen() {
                     sections={sections}
                     keyExtractor={(item) => item.id}
                     renderItem={({ item }) => (
-                        <View style={styles.item}>
-                            <ThemedText style={styles.itemName}>{item.name}</ThemedText>
-                            <ThemedText style={styles.itemData}>{item.description}</ThemedText>
-                            <ThemedText style={styles.itemData}>{item.coordinates}</ThemedText>
+                        <View style={styles.viewItem}>
+                            <View style={styles.item}>
+                                <ThemedText style={styles.itemName}>
+                                    {item.name}
+                                </ThemedText>
+
+                                <ThemedText style={styles.itemData}>
+                                    {item.description}
+                                </ThemedText>
+
+                                <ThemedText style={styles.itemData}>
+                                    {item.coordinates}
+                                </ThemedText>
+                            </View>
+
+                            <TouchableOpacity
+                                onPress={() => handleDelete(item.id)}
+                                style={styles.deleteButton}
+                            >
+                                <FontAwesome6
+                                    name="trash"
+                                    size={18}
+                                    iconStyle="solid"
+                                    color="#f00"
+                                />
+                            </TouchableOpacity>
+                            <TouchableOpacity style={styles.deleteButton}>
+                                <FontAwesome6 name="pencil" size={24} iconStyle="solid" color="#ffa500ff" />
+                            </TouchableOpacity>
                         </View>
                     )}
                     renderSectionHeader={({ section: { title } }) => (
-                        <ThemedText style={styles.header}>{title}</ThemedText>
+                        <ThemedText style={styles.header}>
+                            {title}
+                        </ThemedText>
                     )}
                     refreshControl={
-                        <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
+                        <RefreshControl
+                            refreshing={refreshing}
+                            onRefresh={onRefresh}
+                        />
                     }
                 />
             ) : (
                 <ThemedView style={styles.container}>
-                    <ThemedText>Tidak ada data lokasi tersimpan.</ThemedText>
+                    <ThemedText>
+                        Tidak ada data lokasi tersimpan.
+                    </ThemedText>
                 </ThemedView>
             )}
         </View>
     );
 }
-
 
 const styles = StyleSheet.create({
     container: {
@@ -134,29 +199,51 @@ const styles = StyleSheet.create({
         paddingTop: 22,
         justifyContent: 'center',
         alignItems: 'center',
-        backgroundColor: '#fff7ecff',
+        backgroundColor: '#fff7ecff'
     },
+
     item: {
+        flex: 1,
         backgroundColor: 'rgb(124, 201, 245)',
         padding: 10,
         marginVertical: 5,
-        marginHorizontal: 50,
-        borderRadius: 8,
+        marginHorizontal: 10,
+        borderRadius: 8
     },
+
     itemName: {
         fontSize: 18,
         fontWeight: 'bold',
-        color: '#000000ff',
+        color: '#000000ff'
     },
+
     itemData: {
         fontSize: 14,
-        color: '#000000ff',
+        color: '#000000ff'
     },
+
     header: {
         fontSize: 24,
         fontWeight: 'bold',
         backgroundColor: '#676767ff',
         color: '#ffffffff',
-        padding: 16,
+        padding: 16
     },
+
+    deleteButton: {
+        padding: 10,
+        marginRight: 12
+    },
+
+    viewItem: {
+        width: '100%',
+        paddingHorizontal: 24,
+        flexDirection: 'row',
+        justifyContent: 'space-between',
+        alignItems: 'center'
+    },
+    viewButton: {
+  flexDirection: 'row',
+  alignItems: 'center',
+    }
 });

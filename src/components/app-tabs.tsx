@@ -34,6 +34,21 @@ export default function AppTabs() {
         />
       </NativeTabs.Trigger>
 
+      <NativeTabs.Trigger name="mapwebview">
+        <NativeTabs.Trigger.Label>Peta Lokasi</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Icon
+          src={require('@/assets/images/map-location-dot-solid.png')}
+          renderingMode="template"
+        />
+      </NativeTabs.Trigger>
+      <NativeTabs.Trigger name="gmaps">
+        <NativeTabs.Trigger.Label>Gmap Lokasi</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Icon
+          src={require('@/assets/images/map-location-dot-solid.png')}
+          renderingMode="template"
+        />
+      </NativeTabs.Trigger>
+
       {/* TAMBAH DATA */}
       <NativeTabs.Trigger name="forminputlocation">
         <NativeTabs.Trigger.Label>Input Location</NativeTabs.Trigger.Label>
